@@ -1,0 +1,6 @@
+{
+  "name": "RelayHost",
+  "description": "Discord bot hosting control panel with live console streaming, file manager, code editor, package installer, environment variables, backups, and automated schedules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

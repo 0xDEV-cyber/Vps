@@ -1,0 +1,204 @@
+{
+  "bots": [
+    {
+      "id": "nova-mod-01",
+      "name": "Nova Moderation",
+      "description": "Slash-command moderation bot with warn tracking and live audit logging.",
+      "runtime": "node",
+      "templateId": "discord-js-mod",
+      "entryFile": "index.js",
+      "memoryLimitMb": 512,
+      "cpuLimitPercent": 100,
+      "diskLimitMb": 2048,
+      "autoRestart": true,
+      "avatarUrl": "/src/assets/images/bot_avatar_moderation_1798135692742.jpg",
+      "env": [
+        {
+          "key": "DISCORD_TOKEN",
+          "value": "",
+          "isSecret": true
+        },
+        {
+          "key": "CLIENT_ID",
+          "value": "",
+          "isSecret": false
+        },
+        {
+          "key": "BOT_PREFIX",
+          "value": "!",
+          "isSecret": false
+        }
+      ],
+      "createdAt": "2026-12-24T18:12:59.227Z",
+      "updatedAt": "2026-12-24T18:12:59.227Z",
+      "platform": "discord",
+      "alwaysOn": true
+    },
+    {
+      "id": "echo-tickets-02",
+      "name": "Echo Tickets",
+      "description": "Support ticket queue manager and transcript logger for community servers.",
+      "runtime": "node",
+      "templateId": "discord-js-tickets",
+      "entryFile": "index.js",
+      "memoryLimitMb": 256,
+      "cpuLimitPercent": 50,
+      "diskLimitMb": 1024,
+      "autoRestart": false,
+      "avatarUrl": "/src/assets/images/bot_avatar_tickets_1798135693036.jpg",
+      "env": [
+        {
+          "key": "DISCORD_TOKEN",
+          "value": "",
+          "isSecret": true
+        },
+        {
+          "key": "BOT_PREFIX",
+          "value": "?",
+          "isSecret": false
+        }
+      ],
+      "createdAt": "2026-12-24T18:12:59.227Z",
+      "updatedAt": "2026-12-24T18:12:59.227Z",
+      "platform": "discord",
+      "alwaysOn": false
+    }
+  ],
+  "backups": [],
+  "schedules": [
+    {
+      "id": "182a0743-44e0-4973-b260-073a5b680370",
+      "botId": "nova-mod-01",
+      "name": "Nightly Config Snapshot",
+      "action": "backup",
+      "command": "",
+      "intervalMinutes": 1440,
+      "enabled": true,
+      "lastRunAt": null,
+      "nextRunAt": "2026-12-25T18:12:59.229Z"
+    }
+  ],
+  "activity": [
+    {
+      "id": "c19a6b3a-8680-4368-af78-b7c22d9619f2",
+      "botId": null,
+      "botName": "WA Support Bot",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-24T18:41:11.670Z"
+    },
+    {
+      "id": "83b6d075-b09e-40b3-b074-4032c81226d6",
+      "botId": "wa-support-bot-f976",
+      "botName": "WA Support Bot",
+      "action": "Killed",
+      "detail": "Sent stop signal to bot process",
+      "ts": "2026-12-24T18:41:11.668Z"
+    },
+    {
+      "id": "4015f862-b3ac-439d-8a01-f67dd4eaf2ad",
+      "botId": "wa-support-bot-f976",
+      "botName": "WA Support Bot",
+      "action": "Started",
+      "detail": "Launched node process (PID 2066)",
+      "ts": "2026-12-24T18:39:30.650Z"
+    },
+    {
+      "id": "d5794a37-2a4f-4a1e-a114-56108bb0d4e9",
+      "botId": "wa-support-bot-f976",
+      "botName": "WA Support Bot",
+      "action": "Created",
+      "detail": "Created from template \"WhatsApp Baileys Bot\"",
+      "ts": "2026-12-24T18:39:26.148Z"
+    },
+    {
+      "id": "91e736fe-5093-4265-86e3-08ad3dbb47ea",
+      "botId": null,
+      "botName": "Smoke WA Bot",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-24T18:38:53.270Z"
+    },
+    {
+      "id": "547d8fa8-e070-4c2f-8e37-e1cb43d5644d",
+      "botId": "smoke-wa-bot-c4c4",
+      "botName": "Smoke WA Bot",
+      "action": "Session reset",
+      "detail": "Cleared WhatsApp auth_info/ credentials",
+      "ts": "2026-12-24T18:38:53.245Z"
+    },
+    {
+      "id": "1c130eb3-1fbb-4ca7-816c-e29a7b777ed3",
+      "botId": "smoke-wa-bot-c4c4",
+      "botName": "Smoke WA Bot",
+      "action": "Created",
+      "detail": "Created from template \"WhatsApp Baileys Bot\"",
+      "ts": "2026-12-24T18:38:53.236Z"
+    },
+    {
+      "id": "752802d4-853c-48a7-8d9a-4747f474676b",
+      "botId": "nova-mod-01",
+      "botName": "Nova Moderation",
+      "action": "Started",
+      "detail": "Launched node process (PID 1704)",
+      "ts": "2026-12-24T18:38:51.429Z"
+    },
+    {
+      "id": "f7f92a92-b666-45f8-b502-b935c6e1cdf0",
+      "botId": null,
+      "botName": "Smoke Check Bot",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-24T18:14:53.500Z"
+    },
+    {
+      "id": "fe2ec9ed-89a4-4232-a58c-933d7a1b5b1a",
+      "botId": "smoke-check-bot-5bd0",
+      "botName": "Smoke Check Bot",
+      "action": "Backup created",
+      "detail": "Saved \"Smoke snapshot\" (3 files)",
+      "ts": "2026-12-24T18:14:53.489Z"
+    },
+    {
+      "id": "3aff8af2-e701-4120-b77b-63c17d10fcbd",
+      "botId": "smoke-check-bot-5bd0",
+      "botName": "Smoke Check Bot",
+      "action": "File saved",
+      "detail": "Updated notes.txt",
+      "ts": "2026-12-24T18:14:53.479Z"
+    },
+    {
+      "id": "e224d040-175f-4201-a8dd-4a63c9c31a6a",
+      "botId": "smoke-check-bot-5bd0",
+      "botName": "Smoke Check Bot",
+      "action": "Created",
+      "detail": "Created from template \"Python Discord Bot\"",
+      "ts": "2026-12-24T18:14:53.464Z"
+    },
+    {
+      "id": "4653fefe-620b-4aef-ad69-d3071731cb69",
+      "botId": "nova-mod-01",
+      "botName": "Nova Moderation",
+      "action": "Started",
+      "detail": "Launched node process (PID 499)",
+      "ts": "2026-12-24T18:13:21.330Z"
+    },
+    {
+      "id": "6817f49e-6392-4d17-8636-ab7706f49c20",
+      "botId": "echo-tickets-02",
+      "botName": "Echo Tickets",
+      "action": "Provisioned",
+      "detail": "Initialized support ticket bot workspace",
+      "ts": "2026-12-24T18:12:59.229Z"
+    },
+    {
+      "id": "de5e078c-42d8-48b9-872d-e6fe94f0058c",
+      "botId": "nova-mod-01",
+      "botName": "Nova Moderation",
+      "action": "Provisioned",
+      "detail": "Initialized Node.js moderation bot workspace",
+      "ts": "2026-12-24T18:12:59.229Z"
+    }
+  ],
+  "adminPasswordHash": null
+}
