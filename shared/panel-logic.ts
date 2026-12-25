@@ -180,3 +180,50 @@ export function slugifyBotId(name: string, suffix: string): string {
   const safeSuffix = suffix.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || '001';
   return `${safeBase}-${safeSuffix}`;
 }
+
+export function shouldSkipZipEntry(rawPath: string): boolean {
+  const normalized = rawPath.replace(/\\/g, '/').replace(/^\/+/, '').trim();
+  if (!normalized || normalized.endsWith('/')) return true;
+  const parts = normalized.split('/');
+  return parts.some((part) => part === '__MACOSX' || part === '.git' || part === 'node_modules' || part === '.DS_Store');
+}
+
+export function computeCommonZipPrefix(normalizedPaths: string[]): string {
+  if (normalizedPaths.length === 0) return '';
+  const splitAll = normalizedPaths.map((p) => p.split('/').filter(Boolean));
+  if (splitAll.some((parts) => parts.length < 2)) return '';
+  const candidate = splitAll[0][0];
+  if (!candidate) return '';
+  return splitAll.every((parts) => parts[0] === candidate) ? `${candidate}/` : '';
+}
+
+export function detectBotEntryFile(relativePaths: string[], packageJsonMain?: string | null): string | null {
+  const cleanedSet = new Set(relativePaths.map((p) => p.replace(/\\/g, '/').replace(/^\/+/, '')));
+  if (packageJsonMain) {
+    try {
+      const cleanedMain = sanitizeRelativePath(packageJsonMain.replace(/^\.\//, ''));
+      if (cleanedMain && cleanedSet.has(cleanedMain) && validateEntryFile(cleanedMain)) {
+        return cleanedMain;
+      }
+    } catch {
+      // ignore invalid main field
+    }
+  }
+  const preferred = [
+    'index.js',
+    'bot.js',
+    'main.js',
+    'app.js',
+    'server.js',
+    'index.mjs',
+    'index.cjs',
+    'src/index.js',
+    'main.py',
+    'bot.py',
+    'app.py',
+  ];
+  for (const candidate of preferred) {
+    if (cleanedSet.has(candidate)) return candidate;
+  }
+  return null;
+}

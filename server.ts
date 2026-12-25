@@ -6,9 +6,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import dotenv from 'dotenv';
+import AdmZip from 'adm-zip';
 import { createServer as createViteServer } from 'vite';
-import { resolveConfinedPath, sanitizeRelativePath } from './shared/panel-logic';
-import type { BotTemplateId, FileEntry, HostCapabilities, ScheduleAction } from './shared/types';
+import {
+  computeCommonZipPrefix,
+  detectBotEntryFile,
+  resolveConfinedPath,
+  sanitizeRelativePath,
+  shouldSkipZipEntry,
+} from './shared/panel-logic';
+import type { BotPlatform, BotTemplateId, FileEntry, HostCapabilities, ScheduleAction } from './shared/types';
 import { PanelStore } from './server/store';
 import { BotRunner } from './server/runner';
 import { BOT_TEMPLATES } from './server/templates';
@@ -129,6 +136,10 @@ app.post('/api/bots', requireAuth, (req, res) => {
       name: String(req.body?.name || ''),
       description: req.body?.description ? String(req.body.description) : undefined,
       templateId: String(req.body?.templateId || 'discord-js-mod') as BotTemplateId,
+      platform:
+        req.body?.platform === 'whatsapp' || req.body?.platform === 'discord'
+          ? (req.body.platform as BotPlatform)
+          : undefined,
       memoryLimitMb: Number(req.body?.memoryLimitMb || 512),
       cpuLimitPercent: Number(req.body?.cpuLimitPercent || 100),
       diskLimitMb: Number(req.body?.diskLimitMb || 2048),
@@ -350,6 +361,188 @@ app.put('/api/bots/:botId/file', requireAuth, (req, res) => {
     res.json({ path: rel, size: Buffer.byteLength(content, 'utf8') });
   } catch (err) {
     res.status(400).json({ error: (err as Error).message });
+  }
+});
+
+const uploadBodyParser = express.json({ limit: '35mb' });
+
+app.post('/api/bots/:botId/upload-files', requireAuth, uploadBodyParser, (req, res) => {
+  const bot = store.getBot(req.params.botId);
+  if (!bot) {
+    res.status(404).json({ error: 'Bot server not found.' });
+    return;
+  }
+  try {
+    const targetSubdir = sanitizeRelativePath(String(req.body?.dirPath || ''));
+    const rawFiles = Array.isArray(req.body?.files) ? req.body.files : [];
+    if (rawFiles.length === 0 || rawFiles.length > 100) {
+      res.status(400).json({ error: 'Upload between 1 and 100 files at a time.' });
+      return;
+    }
+    const botDir = store.getBotDir(bot.id);
+    let totalBytes = 0;
+    const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
+    const uploadedPaths: string[] = [];
+
+    for (const item of rawFiles) {
+      const name = String(item?.name || '').replace(/\\/g, '/').split('/').pop() || '';
+      const rel = sanitizeRelativePath(targetSubdir ? `${targetSubdir}/${name}` : name);
+      if (!rel) continue;
+      const base64 = String(item?.contentBase64 || '');
+      const buf = Buffer.from(base64, 'base64');
+      totalBytes += buf.length;
+      if (totalBytes > MAX_TOTAL_BYTES) {
+        res.status(413).json({ error: 'Total upload size exceeds the 25 MB limit.' });
+        return;
+      }
+      const dest = resolveConfinedPath(botDir, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, buf);
+      uploadedPaths.push(rel);
+    }
+
+    store.recordActivity(
+      bot.id,
+      bot.name,
+      'Files uploaded',
+      `Uploaded ${uploadedPaths.length} file(s)${targetSubdir ? ` to ${targetSubdir}/` : ''}`
+    );
+    store.saveActivity();
+    res.json({ uploadedCount: uploadedPaths.length, files: uploadedPaths });
+  } catch (err) {
+    res.status(400).json({ error: (err as Error).message });
+  }
+});
+
+app.post('/api/bots/:botId/upload-zip', requireAuth, uploadBodyParser, (req, res) => {
+  const bot = store.getBot(req.params.botId);
+  if (!bot) {
+    res.status(404).json({ error: 'Bot server not found.' });
+    return;
+  }
+  try {
+    const targetSubdir = sanitizeRelativePath(String(req.body?.dirPath || ''));
+    const fileName = String(req.body?.fileName || 'bot.zip');
+    const contentBase64 = String(req.body?.contentBase64 || '');
+    const autoDetectEntry = req.body?.autoDetectEntry !== false;
+
+    if (!contentBase64) {
+      res.status(400).json({ error: 'Zip file content is required.' });
+      return;
+    }
+
+    const zipBuf = Buffer.from(contentBase64, 'base64');
+    if (zipBuf.length > 25 * 1024 * 1024) {
+      res.status(413).json({ error: 'Zip archive exceeds the 25 MB upload limit.' });
+      return;
+    }
+
+    const zip = new AdmZip(zipBuf);
+    const allEntries = zip.getEntries();
+    const usableEntries: Array<{ entry: AdmZip.IZipEntry; normalized: string }> = [];
+    let skippedCount = 0;
+
+    for (const entry of allEntries) {
+      const rawName = entry.entryName.replace(/\\/g, '/').trim();
+      if (!rawName || rawName.startsWith('/') || /^[a-zA-Z]:/.test(rawName)) {
+        skippedCount += 1;
+        continue;
+      }
+      const normalized = rawName.replace(/^\/+/, '');
+      if (entry.isDirectory || shouldSkipZipEntry(normalized)) {
+        skippedCount += 1;
+        continue;
+      }
+      // Reject zip entries containing parent traversal or null bytes immediately
+      let safeCheck = '';
+      try {
+        safeCheck = sanitizeRelativePath(normalized);
+      } catch {
+        skippedCount += 1;
+        continue;
+      }
+      if (!safeCheck) {
+        skippedCount += 1;
+        continue;
+      }
+      usableEntries.push({ entry, normalized: safeCheck });
+    }
+
+    if (usableEntries.length === 0) {
+      res.status(400).json({ error: 'No extractable bot files found in this zip archive.' });
+      return;
+    }
+    if (usableEntries.length > 1500) {
+      res.status(413).json({ error: 'Zip archive contains too many files (max 1,500). Remove node_modules before zipping.' });
+      return;
+    }
+
+    const commonPrefix = computeCommonZipPrefix(usableEntries.map((item) => item.normalized));
+    const botDir = store.getBotDir(bot.id);
+    const extractedPaths: string[] = [];
+    let totalExtractedBytes = 0;
+    const MAX_EXTRACTED_BYTES = 50 * 1024 * 1024;
+    let packageJsonMain: string | null = null;
+
+    for (const { entry, normalized } of usableEntries) {
+      const stripped = commonPrefix && normalized.startsWith(commonPrefix)
+        ? normalized.slice(commonPrefix.length)
+        : normalized;
+      const rel = sanitizeRelativePath(targetSubdir ? `${targetSubdir}/${stripped}` : stripped);
+      if (!rel) {
+        skippedCount += 1;
+        continue;
+      }
+      const data = entry.getData();
+      totalExtractedBytes += data.length;
+      if (totalExtractedBytes > MAX_EXTRACTED_BYTES) {
+        res.status(413).json({ error: 'Extracted archive exceeds the 50 MB safety limit.' });
+        return;
+      }
+      const dest = resolveConfinedPath(botDir, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, data);
+      extractedPaths.push(stripped);
+
+      if (!targetSubdir && stripped === 'package.json') {
+        try {
+          const parsed = JSON.parse(data.toString('utf8')) as { main?: unknown };
+          if (typeof parsed.main === 'string') {
+            packageJsonMain = parsed.main;
+          }
+        } catch {
+          // ignore invalid package.json
+        }
+      }
+    }
+
+    let updatedBot = bot;
+    let detectedEntryFile: string | null = null;
+    if (!targetSubdir && autoDetectEntry) {
+      detectedEntryFile = detectBotEntryFile(extractedPaths, packageJsonMain);
+      if (detectedEntryFile) {
+        const nextRuntime = detectedEntryFile.endsWith('.py') ? 'python' : 'node';
+        updatedBot = store.updateBot(bot.id, { entryFile: detectedEntryFile, runtime: nextRuntime });
+      }
+    }
+
+    store.recordActivity(
+      bot.id,
+      bot.name,
+      'Zip extracted',
+      `Extracted ${extractedPaths.length} file(s) from "${fileName}"${detectedEntryFile ? ` (entry: ${detectedEntryFile})` : ''}`
+    );
+    store.saveActivity();
+
+    res.json({
+      extractedCount: extractedPaths.length,
+      skippedCount,
+      unwrappedFolder: commonPrefix ? commonPrefix.replace(/\/$/, '') : null,
+      detectedEntryFile,
+      bot: runner.getBotSummary(updatedBot),
+    });
+  } catch (err) {
+    res.status(400).json({ error: `Failed to extract zip: ${(err as Error).message}` });
   }
 });
 

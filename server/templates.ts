@@ -73,13 +73,13 @@ export const BOT_TEMPLATES: TemplateDefinition[] = [
   },
   {
     id: 'blank-node',
-    name: 'Blank Node.js Server',
-    description: 'Minimal Node.js entrypoint with a clean stdin command handler and ready-to-edit package.json.',
+    name: 'Blank / Upload Your Bot',
+    description: 'Clean workspace ready for your own bot files or .zip archive. Upload from the Files tab after creating.',
     platform: 'discord',
     runtime: 'node',
     entryFile: 'index.js',
     defaultPackages: [],
-    tags: ['Node.js', 'Minimal', 'Custom'],
+    tags: ['Custom', 'Upload .zip', 'Node/Python'],
   },
 ];
 

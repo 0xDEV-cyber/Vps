@@ -178,6 +178,7 @@ export default function App() {
     name: string;
     description: string;
     templateId: BotTemplateId;
+    platform?: 'discord' | 'whatsapp';
     memoryLimitMb: number;
     cpuLimitPercent: number;
     diskLimitMb: number;
@@ -556,6 +557,7 @@ export default function App() {
                   botId={activeBot.id}
                   onNotify={notify}
                   onFilesChanged={() => void refreshSingleBot(activeBot.id)}
+                  onBotUpdated={(patch) => patchBotLocal(activeBot.id, patch)}
                 />
               )}
               {activeTab === 'packages' && (

@@ -135,3 +135,23 @@ test('computeRestartBackoffMs scales exponentially and caps at maxMs', () => {
   assert.equal(computeRestartBackoffMs(5), 60000);
   assert.equal(computeRestartBackoffMs(20), 60000);
 });
+
+test('zip extraction helpers skip junk, unwrap single top-level folder, and detect entry file', async () => {
+  const logic = await import('./panel-logic');
+  assert.equal(logic.shouldSkipZipEntry('__MACOSX/._index.js'), true);
+  assert.equal(logic.shouldSkipZipEntry('my-bot/node_modules/ws/index.js'), true);
+  assert.equal(logic.shouldSkipZipEntry('my-bot/.git/config'), true);
+  assert.equal(logic.shouldSkipZipEntry('my-bot/src/'), true);
+  assert.equal(logic.shouldSkipZipEntry('my-bot/index.js'), false);
+
+  assert.equal(
+    logic.computeCommonZipPrefix(['my-bot/index.js', 'my-bot/package.json', 'my-bot/src/cmd.js']),
+    'my-bot/'
+  );
+  assert.equal(logic.computeCommonZipPrefix(['index.js', 'my-bot/package.json']), '');
+
+  assert.equal(logic.detectBotEntryFile(['bot.js', 'package.json'], './src/start.js'), 'bot.js');
+  assert.equal(logic.detectBotEntryFile(['src/start.js', 'package.json'], './src/start.js'), 'src/start.js');
+  assert.equal(logic.detectBotEntryFile(['README.md', 'main.py']), 'main.py');
+  assert.equal(logic.detectBotEntryFile(['README.md', 'config.json']), null);
+});

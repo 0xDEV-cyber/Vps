@@ -1,84 +1,120 @@
 {
-  "bots": [
+  "bots": [],
+  "backups": [],
+  "schedules": [],
+  "activity": [
     {
-      "id": "nova-mod-01",
-      "name": "Nova Moderation",
-      "description": "Slash-command moderation bot with warn tracking and live audit logging.",
-      "runtime": "node",
-      "templateId": "discord-js-mod",
-      "entryFile": "index.js",
-      "memoryLimitMb": 512,
-      "cpuLimitPercent": 100,
-      "diskLimitMb": 2048,
-      "autoRestart": true,
-      "avatarUrl": "/src/assets/images/bot_avatar_moderation_1798135692742.jpg",
-      "env": [
-        {
-          "key": "DISCORD_TOKEN",
-          "value": "",
-          "isSecret": true
-        },
-        {
-          "key": "CLIENT_ID",
-          "value": "",
-          "isSecret": false
-        },
-        {
-          "key": "BOT_PREFIX",
-          "value": "!",
-          "isSecret": false
-        }
-      ],
-      "createdAt": "2026-12-24T18:12:59.227Z",
-      "updatedAt": "2026-12-24T18:12:59.227Z",
-      "platform": "discord",
-      "alwaysOn": true
+      "id": "1fef8865-6473-4fa5-9fc2-f5d0fee3b298",
+      "botId": null,
+      "botName": "My Uploaded Bot",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-25T03:59:31.901Z"
     },
     {
-      "id": "echo-tickets-02",
-      "name": "Echo Tickets",
-      "description": "Support ticket queue manager and transcript logger for community servers.",
-      "runtime": "node",
-      "templateId": "discord-js-tickets",
-      "entryFile": "index.js",
-      "memoryLimitMb": 256,
-      "cpuLimitPercent": 50,
-      "diskLimitMb": 1024,
-      "autoRestart": false,
-      "avatarUrl": "/src/assets/images/bot_avatar_tickets_1798135693036.jpg",
-      "env": [
-        {
-          "key": "DISCORD_TOKEN",
-          "value": "",
-          "isSecret": true
-        },
-        {
-          "key": "BOT_PREFIX",
-          "value": "?",
-          "isSecret": false
-        }
-      ],
-      "createdAt": "2026-12-24T18:12:59.227Z",
-      "updatedAt": "2026-12-24T18:12:59.227Z",
-      "platform": "discord",
-      "alwaysOn": false
-    }
-  ],
-  "backups": [],
-  "schedules": [
+      "id": "699088b7-4c25-436f-9120-adff68fc131d",
+      "botId": "my-uploaded-bot-0e87",
+      "botName": "My Uploaded Bot",
+      "action": "Created",
+      "detail": "Created from template \"Blank / Upload Your Bot\"",
+      "ts": "2026-12-25T03:59:15.047Z"
+    },
     {
-      "id": "182a0743-44e0-4973-b260-073a5b680370",
-      "botId": "nova-mod-01",
-      "name": "Nightly Config Snapshot",
-      "action": "backup",
-      "command": "",
-      "intervalMinutes": 1440,
-      "enabled": true,
-      "lastRunAt": null,
-      "nextRunAt": "2026-12-25T18:12:59.229Z"
-    }
-  ],
-  "activity": [
+      "id": "42968766-891b-45b6-8f20-f270dd40cc51",
+      "botId": null,
+      "botName": "Zip Deploy Test",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-25T03:59:01.041Z"
+    },
+    {
+      "id": "45a58c48-cbba-4cc6-9e06-3e5ebb87fc39",
+      "botId": "zip-deploy-test-c92c",
+      "botName": "Zip Deploy Test",
+      "action": "Files uploaded",
+      "detail": "Uploaded 1 file(s)",
+      "ts": "2026-12-25T03:59:01.035Z"
+    },
+    {
+      "id": "e1b44b51-e0fb-4a8e-bbf9-9edd486e6806",
+      "botId": "zip-deploy-test-c92c",
+      "botName": "Zip Deploy Test",
+      "action": "Zip extracted",
+      "detail": "Extracted 2 file(s) from \"my-wa-bot.zip\" (entry: bot.js)",
+      "ts": "2026-12-25T03:59:01.014Z"
+    },
+    {
+      "id": "dd2ffac4-f99c-44e6-920b-5cdd975e7f95",
+      "botId": "zip-deploy-test-c92c",
+      "botName": "Zip Deploy Test",
+      "action": "Settings updated",
+      "detail": "Saved configuration changes",
+      "ts": "2026-12-25T03:59:01.014Z"
+    },
+    {
+      "id": "07eae287-7328-41c2-b6b4-8fea184a0dfc",
+      "botId": "zip-deploy-test-c92c",
+      "botName": "Zip Deploy Test",
+      "action": "Created",
+      "detail": "Created from template \"Blank / Upload Your Bot\"",
+      "ts": "2026-12-25T03:59:00.986Z"
+    },
+    {
+      "id": "4b3463b4-0581-4ce5-ab63-5bfa5331f417",
+      "botId": null,
+      "botName": "Zip Deploy Test",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-25T03:58:35.720Z"
+    },
+    {
+      "id": "4b298c2d-da70-413c-9175-3761508a76e3",
+      "botId": "zip-deploy-test-eab9",
+      "botName": "Zip Deploy Test",
+      "action": "Zip extracted",
+      "detail": "Extracted 3 file(s) from \"my-wa-bot.zip\"",
+      "ts": "2026-12-25T03:58:35.708Z"
+    },
+    {
+      "id": "e38923ed-3dcd-468e-b378-707e89c7a29d",
+      "botId": "zip-deploy-test-eab9",
+      "botName": "Zip Deploy Test",
+      "action": "Created",
+      "detail": "Created from template \"Blank / Upload Your Bot\"",
+      "ts": "2026-12-25T03:58:35.683Z"
+    },
+    {
+      "id": "19975095-282c-4d43-8c7d-6e6311c4242f",
+      "botId": null,
+      "botName": "Echo Tickets",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-25T03:58:21.593Z"
+    },
+    {
+      "id": "af9bd870-212c-4b40-beb0-7b9ee18c2e80",
+      "botId": null,
+      "botName": "Nova Moderation",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-25T03:58:21.590Z"
+    },
+    {
+      "id": "5eeb805e-cb6c-43c7-b3ac-4da5f9ba48e6",
+      "botId": null,
+      "botName": "Speed Test WA",
+      "action": "Deleted",
+      "detail": "Removed bot server and workspace files",
+      "ts": "2026-12-25T03:50:45.267Z"
+    },
+    {
+      "id": "62319a5e-8178-459b-8ed2-dd7337b1ed5b",
+      "botId": "speed-test-wa-e141",
+      "botName": "Speed Test WA",
+      "action": "Created",
+      "detail": "Created from template \"WhatsApp Baileys Bot\"",
+      "ts": "2026-12-25T03:50:45.239Z"
+    },
     {
       "id": "c19a6b3a-8680-4368-af78-b7c22d9619f2",
       "botId": null,

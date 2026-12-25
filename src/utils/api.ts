@@ -98,6 +98,7 @@ export const api = {
     name: string;
     description?: string;
     templateId: BotTemplateId;
+    platform?: 'discord' | 'whatsapp';
     memoryLimitMb: number;
     cpuLimitPercent: number;
     diskLimitMb: number;
@@ -169,6 +170,37 @@ export const api = {
     request<{ path: string; size: number }>(`/api/bots/${encodeURIComponent(botId)}/file`, {
       method: 'PUT',
       body: JSON.stringify({ path: filePath, content }),
+    }),
+  uploadFiles: (
+    botId: string,
+    dirPath: string,
+    files: Array<{ name: string; contentBase64: string }>
+  ) =>
+    request<{ uploadedCount: number; files: string[] }>(
+      `/api/bots/${encodeURIComponent(botId)}/upload-files`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ dirPath, files }),
+        timeoutMs: 120000,
+      }
+    ),
+  uploadZip: (
+    botId: string,
+    dirPath: string,
+    fileName: string,
+    contentBase64: string,
+    autoDetectEntry: boolean = true
+  ) =>
+    request<{
+      extractedCount: number;
+      skippedCount: number;
+      unwrappedFolder: string | null;
+      detectedEntryFile: string | null;
+      bot: BotServerSummary;
+    }>(`/api/bots/${encodeURIComponent(botId)}/upload-zip`, {
+      method: 'POST',
+      body: JSON.stringify({ dirPath, fileName, contentBase64, autoDetectEntry }),
+      timeoutMs: 120000,
     }),
   mkdir: (botId: string, dirPath: string) =>
     request<{ path: string }>(`/api/bots/${encodeURIComponent(botId)}/mkdir`, {

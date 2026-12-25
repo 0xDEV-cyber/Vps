@@ -10,18 +10,33 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { FileEntry } from '../../shared/types';
+import type { BotServerSummary, FileEntry } from '../../shared/types';
 import { api } from '../utils/api';
 import { formatBytesClient, formatRelativeTime } from '../utils/format';
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const idx = result.indexOf(',');
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
 
 export function FilesTab({
   botId,
   onNotify,
   onFilesChanged,
+  onBotUpdated,
 }: {
   botId: string;
   onNotify: (msg: string, tone?: 'info' | 'error') => void;
   onFilesChanged: () => void;
+  onBotUpdated?: (patch: Partial<BotServerSummary>) => void;
 }) {
   const [dirPath, setDirPath] = useState('');
   const [entries, setEntries] = useState<FileEntry[]>([]);
@@ -37,6 +52,7 @@ export function FilesTab({
   const [renamingEntry, setRenamingEntry] = useState<FileEntry | null>(null);
   const [renameTarget, setRenameTarget] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<FileEntry | null>(null);
+  const [uploading, setUploading] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadDir = useCallback(
@@ -152,18 +168,42 @@ export function FilesTab({
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const fileList = Array.from(e.target.files || []);
+    if (fileList.length === 0) return;
+    setUploading(true);
     try {
-      const content = await file.text();
-      const targetRel = dirPath ? `${dirPath}/${file.name}` : file.name;
-      await api.saveFile(botId, targetRel, content);
-      onNotify(`Uploaded ${file.name}`);
+      const zipFiles = fileList.filter((f) => f.name.toLowerCase().endsWith('.zip'));
+      const regularFiles = fileList.filter((f) => !f.name.toLowerCase().endsWith('.zip'));
+
+      for (const zipFile of zipFiles) {
+        if (zipFile.size > 25 * 1024 * 1024) {
+          throw new Error(`${zipFile.name} exceeds the 25 MB limit. Remove node_modules before zipping.`);
+        }
+        const base64 = await readFileAsBase64(zipFile);
+        const res = await api.uploadZip(botId, dirPath, zipFile.name, base64, true);
+        if (onBotUpdated) onBotUpdated(res.bot);
+        const parts = [`Extracted ${res.extractedCount} file(s) from ${zipFile.name}`];
+        if (res.detectedEntryFile) parts.push(`entry set to ${res.detectedEntryFile}`);
+        onNotify(parts.join(' · '));
+      }
+
+      if (regularFiles.length > 0) {
+        const payload = await Promise.all(
+          regularFiles.map(async (file) => ({
+            name: file.name,
+            contentBase64: await readFileAsBase64(file),
+          }))
+        );
+        const res = await api.uploadFiles(botId, dirPath, payload);
+        onNotify(`Uploaded ${res.uploadedCount} file(s)`);
+      }
+
       await loadDir(dirPath);
       onFilesChanged();
     } catch (err) {
       onNotify((err as Error).message, 'error');
     } finally {
+      setUploading(false);
       e.target.value = '';
     }
   };
@@ -264,16 +304,18 @@ export function FilesTab({
           <input
             ref={uploadInputRef}
             type="file"
+            multiple
             className="hidden"
             onChange={(e) => void handleUpload(e)}
           />
           <button
             type="button"
+            disabled={uploading}
             onClick={() => uploadInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11161f] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#11161f] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Upload</span>
+            <span>{uploading ? 'Uploading...' : 'Upload / .zip'}</span>
           </button>
           <button
             type="button"
@@ -299,6 +341,12 @@ export function FilesTab({
           </button>
         </div>
       </div>
+
+      {!dirPath && (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Upload your own bot files or a <span className="font-mono">.zip</span> archive (max 25 MB, skip <span className="font-mono">node_modules</span>). Entry file is auto-detected; install packages in Packages and set secrets in Startup.
+        </p>
+      )}
 
       {/* Inline create form */}
       {creating && (

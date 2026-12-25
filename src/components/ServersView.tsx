@@ -220,7 +220,7 @@ export function ServersView({
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             {bots.length === 0
-              ? 'Create your first Discord bot server from a Node.js or Python starter template.'
+              ? 'Create your first Discord or WhatsApp bot server from a template, or choose Blank / Upload Your Bot to deploy a .zip archive.'
               : 'Clear your search query or switch the status filter to see all hosted bots.'}
           </p>
           {bots.length === 0 && (

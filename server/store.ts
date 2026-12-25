@@ -138,61 +138,7 @@ export class PanelStore {
   }
 
   private seedDefaultsIfEmpty(): void {
-    if (this.state.bots.length > 0) return;
-
-    const now = new Date().toISOString();
-    const modBot = this.createBotInternal({
-      id: 'nova-mod-01',
-      name: 'Nova Moderation',
-      description: 'Slash-command moderation bot with warn tracking and live audit logging.',
-      templateId: 'discord-js-mod',
-      memoryLimitMb: 512,
-      cpuLimitPercent: 100,
-      diskLimitMb: 2048,
-      autoRestart: true,
-      alwaysOn: false,
-      avatarUrl: '/src/assets/images/bot_avatar_moderation_1798135692742.jpg',
-      env: [
-        { key: 'DISCORD_TOKEN', value: '', isSecret: true },
-        { key: 'CLIENT_ID', value: '', isSecret: false },
-        { key: 'BOT_PREFIX', value: '!', isSecret: false },
-      ],
-      createdAt: now,
-    });
-
-    const ticketBot = this.createBotInternal({
-      id: 'echo-tickets-02',
-      name: 'Echo Tickets',
-      description: 'Support ticket queue manager and transcript logger for community servers.',
-      templateId: 'discord-js-tickets',
-      memoryLimitMb: 256,
-      cpuLimitPercent: 50,
-      diskLimitMb: 1024,
-      autoRestart: false,
-      alwaysOn: false,
-      avatarUrl: '/src/assets/images/bot_avatar_tickets_1798135693036.jpg',
-      env: [
-        { key: 'DISCORD_TOKEN', value: '', isSecret: true },
-        { key: 'BOT_PREFIX', value: '?', isSecret: false },
-      ],
-      createdAt: now,
-    });
-
-    this.state.schedules.push({
-      id: crypto.randomUUID(),
-      botId: modBot.id,
-      name: 'Nightly Config Snapshot',
-      action: 'backup',
-      command: '',
-      intervalMinutes: 1440,
-      enabled: true,
-      lastRunAt: null,
-      nextRunAt: new Date(Date.now() + 1440 * 60_000).toISOString(),
-    });
-
-    this.recordActivity(modBot.id, modBot.name, 'Provisioned', 'Initialized Node.js moderation bot workspace');
-    this.recordActivity(ticketBot.id, ticketBot.name, 'Provisioned', 'Initialized support ticket bot workspace');
-    this.saveState();
+    // Intentionally start with no demo bots so users deploy their own bots cleanly.
   }
 
   private createBotInternal(input: {
@@ -200,6 +146,7 @@ export class PanelStore {
     name: string;
     description: string;
     templateId: BotTemplateId;
+    platform?: BotPlatform;
     memoryLimitMb: number;
     cpuLimitPercent: number;
     diskLimitMb: number;
@@ -210,11 +157,12 @@ export class PanelStore {
     createdAt: string;
   }): StoredBot {
     const template = getTemplateDefinition(input.templateId);
+    const platform: BotPlatform = input.platform || template.platform;
     const bot: StoredBot = {
       id: input.id,
       name: input.name,
       description: input.description,
-      platform: template.platform,
+      platform,
       runtime: template.runtime,
       templateId: template.id,
       entryFile: template.entryFile,
@@ -229,7 +177,11 @@ export class PanelStore {
       updatedAt: input.createdAt,
     };
     const botDir = this.getBotDir(bot.id);
-    writeFilesToDir(botDir, getTemplateFiles(template.id, bot.name));
+    const files = getTemplateFiles(template.id, bot.name);
+    if (platform === 'whatsapp' && !('auth_info/.keep' in files)) {
+      files['auth_info/.keep'] = '';
+    }
+    writeFilesToDir(botDir, files);
     this.state.bots.push(bot);
     return bot;
   }
@@ -326,6 +278,7 @@ export class PanelStore {
     name: string;
     description?: string;
     templateId: BotTemplateId;
+    platform?: BotPlatform;
     memoryLimitMb?: number;
     cpuLimitPercent?: number;
     diskLimitMb?: number;
@@ -337,8 +290,10 @@ export class PanelStore {
       throw new Error('Bot name must be between 2 and 48 characters.');
     }
     const template = getTemplateDefinition(input.templateId);
+    const effectivePlatform: BotPlatform =
+      input.platform === 'whatsapp' || input.platform === 'discord' ? input.platform : template.platform;
     const defaultEnv: EnvVarEntry[] =
-      template.platform === 'whatsapp'
+      effectivePlatform === 'whatsapp'
         ? template.id === 'whatsapp-cloud-api'
           ? [
               { key: 'WHATSAPP_TOKEN', value: '', isSecret: true },
@@ -353,7 +308,7 @@ export class PanelStore {
             { key: 'DISCORD_TOKEN', value: '', isSecret: true },
             { key: 'BOT_PREFIX', value: '!', isSecret: false },
           ];
-    const alwaysOn = Boolean(input.alwaysOn ?? (template.platform === 'whatsapp'));
+    const alwaysOn = Boolean(input.alwaysOn ?? (effectivePlatform === 'whatsapp'));
     const suffix = crypto.randomBytes(2).toString('hex');
     const id = slugifyBotId(name, suffix);
     const bot = this.createBotInternal({
@@ -361,8 +316,9 @@ export class PanelStore {
       name,
       description:
         (input.description || '').trim().slice(0, 200) ||
-        (template.platform === 'whatsapp' ? '24/7 WhatsApp bot instance.' : 'Discord bot server instance.'),
+        (effectivePlatform === 'whatsapp' ? '24/7 WhatsApp bot instance.' : 'Discord bot server instance.'),
       templateId: input.templateId,
+      platform: effectivePlatform,
       memoryLimitMb: Math.min(4096, Math.max(128, Math.round(Number(input.memoryLimitMb) || 512))),
       cpuLimitPercent: Math.min(400, Math.max(25, Math.round(Number(input.cpuLimitPercent) || 100))),
       diskLimitMb: Math.min(10240, Math.max(256, Math.round(Number(input.diskLimitMb) || 2048))),

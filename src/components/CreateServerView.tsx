@@ -14,6 +14,7 @@ export function CreateServerView({
     name: string;
     description: string;
     templateId: BotTemplateId;
+    platform: BotPlatform;
     memoryLimitMb: number;
     cpuLimitPercent: number;
     diskLimitMb: number;
@@ -34,7 +35,7 @@ export function CreateServerView({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const visibleTemplates = templates.filter((t) => t.platform === platformTab);
+  const visibleTemplates = templates.filter((t) => t.platform === platformTab || t.id === 'blank-node');
 
   const switchPlatform = (next: BotPlatform) => {
     setPlatformTab(next);
@@ -59,6 +60,7 @@ export function CreateServerView({
         name: name.trim(),
         description: description.trim(),
         templateId,
+        platform: platformTab,
         memoryLimitMb,
         cpuLimitPercent,
         diskLimitMb,
@@ -132,11 +134,7 @@ export function CreateServerView({
               </button>
             </div>
           </div>
-          <div
-            className={`grid grid-cols-1 gap-3 ${
-              visibleTemplates.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2'
-            }`}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {visibleTemplates.map((tpl) => {
               const selected = tpl.id === templateId;
               const disabledPython = tpl.runtime === 'python' && system && !system.pythonAvailable;
