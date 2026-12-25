@@ -721,17 +721,12 @@ function walkStats(dir: string): { sizeBytes: number; fileCount: number } {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isSymbolicLink()) continue;
+    if (entry.isDirectory() && entry.name === 'node_modules') continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === 'node_modules') {
-        const sub = walkStats(full);
-        sizeBytes += sub.sizeBytes;
-        fileCount += sub.fileCount;
-      } else {
-        const sub = walkStats(full);
-        sizeBytes += sub.sizeBytes;
-        fileCount += sub.fileCount;
-      }
+      const sub = walkStats(full);
+      sizeBytes += sub.sizeBytes;
+      fileCount += sub.fileCount;
     } else if (entry.isFile()) {
       sizeBytes += fs.statSync(full).size;
       fileCount += 1;

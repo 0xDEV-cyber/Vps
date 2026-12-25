@@ -30,21 +30,36 @@ export function buildWsUrl(botId: string): string {
   return `${proto}//${window.location.host}/ws/console?${params.toString()}`;
 }
 
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers);
-  if (options.body && !headers.has('Content-Type')) {
+async function request<T>(
+  url: string,
+  options: RequestInit & { timeoutMs?: number } = {}
+): Promise<T> {
+  const { timeoutMs = 25000, ...fetchOptions } = options;
+  const headers = new Headers(fetchOptions.headers);
+  if (fetchOptions.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (inMemoryAuthToken) {
     headers.set('Authorization', `Bearer ${inMemoryAuthToken}`);
   }
-  const res = await fetch(url, { ...options, headers });
-  const contentType = res.headers.get('content-type') || '';
-  const data = contentType.includes('application/json') ? await res.json() : null;
-  if (!res.ok) {
-    throw new Error(data?.error || `Request failed (${res.status})`);
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...fetchOptions, headers, signal: controller.signal });
+    const contentType = res.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await res.json() : null;
+    if (!res.ok) {
+      throw new Error(data?.error || `Request failed (${res.status})`);
+    }
+    return data as T;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Server took too long to respond. Make sure RelayHost is running and try again.');
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
   }
-  return data as T;
 }
 
 export const api = {
@@ -177,11 +192,12 @@ export const api = {
     request<{ packages: PackageInfo[] }>(`/api/bots/${encodeURIComponent(botId)}/packages`, {
       method: 'POST',
       body: JSON.stringify({ name }),
+      timeoutMs: 180000,
     }),
   uninstallPackage: (botId: string, name: string) =>
     request<{ packages: PackageInfo[] }>(
       `/api/bots/${encodeURIComponent(botId)}/packages/${encodeURIComponent(name)}`,
-      { method: 'DELETE' }
+      { method: 'DELETE', timeoutMs: 180000 }
     ),
 
   listBackups: (botId: string) =>
